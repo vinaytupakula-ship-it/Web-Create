@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
 import { Hero } from '@/components/Hero';
 import { AboutUs } from '@/components/AboutUs';
+import { Gallery } from '@/components/Gallery';
 import { Socials } from '@/components/Socials';
 import { Location } from '@/components/Location';
 import { Donation } from '@/components/Donation';
@@ -10,7 +10,7 @@ import { Footer } from '@/components/Footer';
 
 export default function Home() {
   const containerRef = useRef<HTMLDivElement>(null);
-  
+
   return (
     <div ref={containerRef} className="min-h-screen bg-background relative overflow-hidden">
       {/* Background Decorative Om */}
@@ -21,8 +21,9 @@ export default function Home() {
       <div className="relative z-10">
         <Hero />
         <AboutUs />
-        <Location />
+        <Gallery />
         <Socials />
+        <Location />
         <Donation />
         <Leaderboard />
         <Footer />

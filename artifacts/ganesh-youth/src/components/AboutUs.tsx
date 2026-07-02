@@ -18,7 +18,7 @@ export function AboutUs() {
             <div className="h-[1px] w-12 bg-secondary" />
           </div>
           <p className="text-lg md:text-xl text-foreground/80 leading-relaxed font-sans font-light">
-            The Ganesh Youth Association is dedicated to preserving our rich cultural heritage and fostering a spirit of unity among the youth. Through devotion, community service, and joyous celebration of Lord Ganesha, we strive to build a foundation of spiritual dignity and togetherness that echoes across generations.
+            The Jai Shree Ram Friends Youth Association (Team JSRFYA) is a passionate community of young devotees united in their love for Lord Ganesha and our cultural heritage. We come together to celebrate Ganesh Chaturthi with grandeur and devotion, serve our community, and keep our traditions alive across generations. Together, we are one family — bound by faith, friendship, and festivity.
           </p>
         </motion.div>
       </div>

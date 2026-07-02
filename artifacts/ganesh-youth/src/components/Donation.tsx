@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { QrCode, Download, Heart } from 'lucide-react';
+import { Download, Heart } from 'lucide-react';
+import qrCode from '@assets/IMG-20260702-WA0015-01_1783011086477.jpeg';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { Card } from '@/components/ui/card';
@@ -117,12 +118,11 @@ export function Donation() {
             <h3 className="text-2xl font-serif text-primary mb-2">Scan to Donate</h3>
             <p className="text-muted-foreground mb-8">Use any UPI app to scan the QR code below.</p>
             
-            <div className="w-64 h-64 border-2 border-dashed border-secondary/50 rounded-lg flex flex-col items-center justify-center bg-card/50 p-4 mb-4">
-              <QrCode size={64} className="text-muted-foreground mb-4 opacity-50" />
-              <p className="font-serif text-muted-foreground text-xl">QR Code</p>
-              <p className="font-sans text-sm text-muted-foreground">Coming Soon</p>
+            <div className="rounded-xl overflow-hidden border-4 border-secondary shadow-xl mb-4">
+              <img src={qrCode} alt="UPI QR Code — 9390897367@fam" className="w-64 h-auto object-contain" />
             </div>
-            <p className="text-sm text-accent font-medium">After payment, please submit the form.</p>
+            <p className="text-sm text-accent font-medium font-mono">UPI: 9390897367@fam</p>
+            <p className="text-xs text-muted-foreground mt-1">After payment, fill the form below.</p>
           </motion.div>
 
           {/* Form Section */}
@@ -206,8 +206,9 @@ export function Donation() {
               <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-accent" />
               
               <div className="text-4xl text-primary font-serif mb-2">ॐ</div>
-              <h3 className="text-2xl font-serif text-accent font-bold mb-1 tracking-wide">Ganesh Youth</h3>
-              <p className="text-sm font-serif tracking-widest text-accent uppercase mb-6 pb-4 border-b-2 border-secondary/50">Association</p>
+              <h3 className="text-xl font-serif text-accent font-bold mb-1 tracking-wide">Jai Shree Ram Friends</h3>
+              <p className="text-base font-serif text-accent font-semibold mb-1">Youth Association</p>
+              <p className="text-xs font-mono text-muted-foreground tracking-widest uppercase mb-6 pb-4 border-b-2 border-secondary/50">@team_jsrfya</p>
               
               <div className="space-y-4 text-left font-sans mb-8">
                 <div className="flex justify-between border-b border-border border-dashed pb-2">
