@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { Hero } from '@/components/Hero';
 import { AboutUs } from '@/components/AboutUs';
+import { Events } from '@/components/Events';
 import { Gallery } from '@/components/Gallery';
 import { Socials } from '@/components/Socials';
 import { Location } from '@/components/Location';
@@ -21,6 +22,7 @@ export default function Home() {
       <div className="relative z-10">
         <Hero />
         <AboutUs />
+        <Events />
         <Gallery />
         <Socials />
         <Location />
