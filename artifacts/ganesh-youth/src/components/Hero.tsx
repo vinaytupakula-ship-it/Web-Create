@@ -11,11 +11,11 @@ export function Hero() {
         transition={{ duration: 1.2, ease: "easeOut" }}
         className="mb-8"
       >
-        <div className="w-40 h-40 md:w-56 md:h-56 rounded-full border-4 border-secondary flex items-center justify-center bg-card shadow-2xl mx-auto mb-6 overflow-hidden">
+        <div className="w-44 h-44 md:w-60 md:h-60 rounded-full border-4 border-secondary flex items-center justify-center bg-card shadow-2xl mx-auto mb-6">
           <img
             src={logo}
             alt="Jai Shree Ram Friends Youth Association Logo"
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain rounded-full"
           />
         </div>
       </motion.div>
