@@ -28,25 +28,20 @@ function useCountdown(target: Date) {
   return time;
 }
 
+// ──────────────────────────────────────────────
+// EDIT YOUR EVENTS HERE — change any time or label below
+// To add a new row, copy one { label: '...', time: '...' } line and paste it
+// ──────────────────────────────────────────────
 const events = [
   {
-    icon: '🌅',
-    title: 'Pratah Pooja',
-    subtitle: 'Morning Prayers',
+    icon: '🪔',
+    title: 'Pooja Timing',
+    subtitle: 'Daily Pooja Schedule',
     timings: [
-      { label: 'Suprabhata Seva', time: '5:30 AM' },
-      { label: 'Abhishekam', time: '6:00 AM' },
-      { label: 'Alankara Darshanam', time: '7:00 AM' },
-    ],
-  },
-  {
-    icon: '☀️',
-    title: 'Madhyahna Pooja',
-    subtitle: 'Noon Rituals',
-    timings: [
-      { label: 'Maha Aarti', time: '12:00 PM' },
-      { label: 'Naivedyam', time: '12:30 PM' },
-      { label: 'Prasad Vitaranam', time: '1:00 PM' },
+      // Change any of these times or labels as needed
+      { label: 'Morning Pooja', time: '6:00 AM' },
+      { label: 'Noon Pooja', time: '12:00 PM' },
+      { label: 'Evening Aarti', time: '7:00 PM' },
     ],
   },
   {
@@ -54,19 +49,10 @@ const events = [
     title: 'Annadanam',
     subtitle: 'Sacred Community Meal',
     timings: [
+      // Change any of these times or labels as needed
       { label: 'Annadanam Starts', time: '12:00 PM' },
       { label: 'Open to All Devotees', time: 'All Day' },
       { label: 'Evening Annadanam', time: '6:00 PM' },
-    ],
-  },
-  {
-    icon: '🌙',
-    title: 'Sandhya Pooja',
-    subtitle: 'Evening Prayers & Aarti',
-    timings: [
-      { label: 'Sandhya Aarti', time: '7:00 PM' },
-      { label: 'Bhajan & Kirtan', time: '7:30 PM' },
-      { label: 'Cultural Programs', time: '8:00 PM' },
     ],
   },
   {
@@ -74,6 +60,7 @@ const events = [
     title: 'Nimarjanam',
     subtitle: 'Ganesh Visarjan',
     timings: [
+      // Change any of these times or labels as needed
       { label: 'Final Aarti', time: '9:00 AM' },
       { label: 'Shobha Yatra (Procession)', time: '10:00 AM' },
       { label: 'Visarjan', time: '11:00 AM' },
