@@ -1,15 +1,16 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Ganesh Youth Association API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: donations
+    description: Donation operations
 paths:
   /healthz:
     get:
@@ -24,6 +25,79 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /donations:
+    get:
+      operationId: listDonations
+      tags: [donations]
+      summary: List all donations sorted by amount (leaderboard)
+      responses:
+        "200":
+          description: List of donations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Donation"
+    post:
+      operationId: createDonation
+      tags: [donations]
+      summary: Submit a new donation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DonationInput"
+      responses:
+        "201":
+          description: Donation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /donations/{id}:
+    get:
+      operationId: getDonation
+      tags: [donations]
+      summary: Get a specific donation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Donation details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        "404":
+          description: Donation not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /donations/stats:
+    get:
+      operationId: getDonationStats
+      tags: [donations]
+      summary: Get donation summary stats
+      responses:
+        "200":
+          description: Donation stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DonationStats"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +107,46 @@ components:
           type: string
       required:
         - status
-
+    Donation:
+      type: object
+      required: [id, name, amount, message, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        amount:
+          type: number
+        message:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+    DonationInput:
+      type: object
+      required: [name, amount]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        amount:
+          type: number
+          minimum: 1
+        message:
+          type: string
+    DonationStats:
+      type: object
+      required: [totalAmount, totalCount, topDonor]
+      properties:
+        totalAmount:
+          type: number
+        totalCount:
+          type: integer
+        topDonor:
+          type: ["string", "null"]
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string

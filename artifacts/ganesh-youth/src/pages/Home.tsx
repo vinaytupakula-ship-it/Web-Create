@@ -1,0 +1,32 @@
+import React, { useRef } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { Hero } from '@/components/Hero';
+import { AboutUs } from '@/components/AboutUs';
+import { Socials } from '@/components/Socials';
+import { Location } from '@/components/Location';
+import { Donation } from '@/components/Donation';
+import { Leaderboard } from '@/components/Leaderboard';
+import { Footer } from '@/components/Footer';
+
+export default function Home() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  
+  return (
+    <div ref={containerRef} className="min-h-screen bg-background relative overflow-hidden">
+      {/* Background Decorative Om */}
+      <div className="fixed inset-0 pointer-events-none flex items-center justify-center opacity-[0.03] text-[40vw] text-primary font-serif select-none z-0">
+        ॐ
+      </div>
+
+      <div className="relative z-10">
+        <Hero />
+        <AboutUs />
+        <Location />
+        <Socials />
+        <Donation />
+        <Leaderboard />
+        <Footer />
+      </div>
+    </div>
+  );
+}

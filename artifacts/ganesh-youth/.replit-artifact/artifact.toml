@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Ganesh Youth Association"
+version = "1.0.0"
+id = "artifacts/ganesh-youth"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21102
+
+[services.development]
+run = "pnpm --filter @workspace/ganesh-youth run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ganesh-youth", "run", "build" ]
+publicDir = "artifacts/ganesh-youth/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21102"
+BASE_PATH = "/"
