@@ -4,9 +4,9 @@ import { Clock, Calendar } from 'lucide-react';
 
 // ──────────────────────────────────────────────
 // Update this date each year before Ganesh Chaturthi
-// 2026: August 17  |  2027: September 5
+// 2026: September 14  |  2027: September 5
 // ──────────────────────────────────────────────
-const GANESH_CHATURTHI_DATE = new Date('2026-08-17T07:00:00');
+const GANESH_CHATURTHI_DATE = new Date('2026-09-14T07:00:00');
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -92,7 +92,7 @@ export function Events() {
             <div className="h-[1px] w-12 bg-secondary" />
           </div>
           <p className="text-muted-foreground mb-10 font-serif text-lg">
-            August 17, 2026 — Bappa is coming!
+            September 14, 2026 — Bappa is coming!
           </p>
           <div className="flex items-start justify-center gap-4 md:gap-8">
             <CountdownBox value={days} label="Days" />

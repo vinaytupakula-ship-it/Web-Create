@@ -7,6 +7,7 @@ import { Socials } from '@/components/Socials';
 import { Location } from '@/components/Location';
 import { Donation } from '@/components/Donation';
 import { Leaderboard } from '@/components/Leaderboard';
+import { LadduSection } from '@/components/LadduSection';
 import { Footer } from '@/components/Footer';
 import { MusicPlayer } from '@/components/MusicPlayer';
 
@@ -29,6 +30,7 @@ export default function Home() {
         <Location />
         <Donation />
         <Leaderboard />
+        <LadduSection />
         <Footer />
         <MusicPlayer />
       </div>
