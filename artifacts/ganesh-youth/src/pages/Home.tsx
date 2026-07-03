@@ -8,6 +8,7 @@ import { Location } from '@/components/Location';
 import { Donation } from '@/components/Donation';
 import { Leaderboard } from '@/components/Leaderboard';
 import { Footer } from '@/components/Footer';
+import { MusicPlayer } from '@/components/MusicPlayer';
 
 export default function Home() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -29,6 +30,7 @@ export default function Home() {
         <Donation />
         <Leaderboard />
         <Footer />
+        <MusicPlayer />
       </div>
     </div>
   );
