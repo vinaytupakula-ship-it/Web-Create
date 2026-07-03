@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Lock, LogOut, Save, CheckCircle } from 'lucide-react';
+import { Lock, LogOut, Save, CheckCircle, Clock, CheckCircle2, XCircle, Upload, Trash2, Image, Video } from 'lucide-react';
 
 const BASE = import.meta.env.BASE_URL;
 
 type EventRow = { id: number; eventType: string; label: string; time: string; sortOrder: number };
+type Donation = { id: number; name: string; amount: number; message?: string | null; status: string; createdAt: string };
+type GalleryItem = { id: number; filename: string; originalName: string; mimeType: string };
 
 const EVENT_LABELS: Record<string, string> = {
   pooja: '🪔 Pooja Timing',
@@ -26,30 +28,59 @@ export default function Admin() {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [activeTab, setActiveTab] = useState<'timings' | 'donations' | 'gallery'>('donations');
+
+  // Timings
   const [events, setEvents] = useState<EventRow[]>([]);
   const [edits, setEdits] = useState<Record<number, string>>({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  // Check session on load
+  // Donations
+  const [donations, setDonations] = useState<Donation[]>([]);
+  const [donationsLoading, setDonationsLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState<number | null>(null);
+
+  // Gallery
+  const [gallery, setGallery] = useState<GalleryItem[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     fetch(`${BASE}api/admin/me`, { credentials: 'include' })
       .then((r) => r.json())
       .then((d) => setIsAdmin(d.isAdmin));
   }, []);
 
-  // Load events when logged in
   useEffect(() => {
     if (!isAdmin) return;
     fetch(`${BASE}api/events`, { credentials: 'include' })
       .then((r) => r.json())
       .then((rows: EventRow[]) => {
         setEvents(rows);
-        const initial: Record<number, string> = {};
-        rows.forEach((r) => (initial[r.id] = r.time));
-        setEdits(initial);
+        const init: Record<number, string> = {};
+        rows.forEach((r) => (init[r.id] = r.time));
+        setEdits(init);
       });
+    loadDonations();
+    loadGallery();
   }, [isAdmin]);
+
+  const loadDonations = () => {
+    setDonationsLoading(true);
+    fetch(`${BASE}api/donations`, { credentials: 'include' })
+      .then((r) => r.json())
+      .then((rows: Donation[]) => {
+        setDonations(rows.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+      })
+      .finally(() => setDonationsLoading(false));
+  };
+
+  const loadGallery = () => {
+    fetch(`${BASE}api/gallery`, { credentials: 'include' })
+      .then((r) => r.json())
+      .then(setGallery);
+  };
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -60,24 +91,18 @@ export default function Admin() {
       credentials: 'include',
       body: JSON.stringify({ password }),
     });
-    if (res.ok) {
-      setIsAdmin(true);
-    } else {
-      setLoginError('Wrong password. Try again.');
-    }
+    if (res.ok) { setIsAdmin(true); }
+    else { setLoginError('Wrong password. Try again.'); }
   }
 
   async function handleLogout() {
     await fetch(`${BASE}api/admin/logout`, { method: 'POST', credentials: 'include' });
     setIsAdmin(false);
     setPassword('');
-    setEvents([]);
-    setEdits({});
   }
 
-  async function handleSave() {
-    setSaving(true);
-    setSaved(false);
+  async function handleSaveTimings() {
+    setSaving(true); setSaved(false);
     const updates = Object.entries(edits).map(([id, time]) => ({ id: Number(id), time }));
     const res = await fetch(`${BASE}api/admin/events`, {
       method: 'PUT',
@@ -85,47 +110,60 @@ export default function Admin() {
       credentials: 'include',
       body: JSON.stringify(updates),
     });
-    if (res.ok) {
-      const rows: EventRow[] = await res.json();
-      setEvents(rows);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
-    }
+    if (res.ok) { setSaved(true); setTimeout(() => setSaved(false), 3000); }
     setSaving(false);
   }
 
-  // Loading
-  if (isAdmin === null) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-muted-foreground font-serif text-lg">Loading…</div>
-      </div>
-    );
+  async function handleDonationStatus(id: number, status: 'approved' | 'rejected') {
+    setActionLoading(id);
+    await fetch(`${BASE}api/admin/donations/${id}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ status }),
+    });
+    setDonations((prev) => prev.map((d) => (d.id === id ? { ...d, status } : d)));
+    setActionLoading(null);
   }
 
-  // Login screen
+  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    const form = new FormData();
+    form.append('file', file);
+    await fetch(`${BASE}api/admin/gallery/upload`, {
+      method: 'POST',
+      credentials: 'include',
+      body: form,
+    });
+    await loadGallery();
+    setUploading(false);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+
+  async function handleDeleteGallery(id: number) {
+    await fetch(`${BASE}api/admin/gallery/${id}`, { method: 'DELETE', credentials: 'include' });
+    setGallery((prev) => prev.filter((g) => g.id !== id));
+  }
+
+  if (isAdmin === null) {
+    return <div className="min-h-screen bg-background flex items-center justify-center"><div className="text-muted-foreground font-serif text-lg">Loading…</div></div>;
+  }
+
   if (!isAdmin) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-sm"
-        >
+        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm">
           <div className="bg-card border-2 border-secondary/30 rounded-2xl shadow-xl p-8 text-center">
             <div className="w-16 h-16 rounded-full bg-primary/10 border-2 border-secondary flex items-center justify-center mx-auto mb-4">
               <Lock size={28} className="text-primary" />
             </div>
             <h1 className="text-2xl font-serif text-accent mb-1">Host Access</h1>
-            <p className="text-sm text-muted-foreground mb-6">
-              Jai Shree Ram Friends Youth Association
-            </p>
-
+            <p className="text-sm text-muted-foreground mb-6">Jai Shree Ram Friends Youth Association</p>
             <form onSubmit={handleLogin} className="space-y-4 text-left">
               <div>
-                <label className="block text-sm font-sans text-muted-foreground mb-1">
-                  Admin Password
-                </label>
+                <label className="block text-sm font-sans text-muted-foreground mb-1">Admin Password</label>
                 <input
                   type="password"
                   value={password}
@@ -135,13 +173,8 @@ export default function Admin() {
                   autoFocus
                 />
               </div>
-              {loginError && (
-                <p className="text-sm text-destructive font-sans">{loginError}</p>
-              )}
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-serif text-base font-semibold hover:opacity-90 transition-opacity"
-              >
+              {loginError && <p className="text-sm text-destructive font-sans">{loginError}</p>}
+              <button type="submit" className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-serif text-base font-semibold hover:opacity-90 transition-opacity">
                 Login
               </button>
             </form>
@@ -151,82 +184,174 @@ export default function Admin() {
     );
   }
 
-  // Admin dashboard
+  const pending = donations.filter((d) => d.status === 'pending');
   const groups = groupBy(events);
 
   return (
     <div className="min-h-screen bg-background py-10 px-4">
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-3xl mx-auto">
 
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-2xl font-serif text-accent">Host Panel</h1>
-            <p className="text-sm text-muted-foreground font-sans">Update event timings</p>
+            <p className="text-sm text-muted-foreground font-sans">Manage donations, timings & gallery</p>
           </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-muted-foreground hover:text-foreground text-sm font-sans transition-colors"
-          >
-            <LogOut size={15} />
-            Logout
+          <button onClick={handleLogout} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-muted-foreground hover:text-foreground text-sm font-sans transition-colors">
+            <LogOut size={15} /> Logout
           </button>
         </div>
 
-        {/* Event cards */}
-        <div className="space-y-6">
-          {groups.map(({ type, rows }) => (
-            <div key={type} className="bg-card border-2 border-secondary/20 rounded-xl overflow-hidden">
-              <div className="bg-primary/10 border-b border-secondary/20 px-5 py-3">
-                <h2 className="font-serif text-lg text-accent">{EVENT_LABELS[type] ?? type}</h2>
-                <p className="text-xs text-muted-foreground font-sans">Leave blank to hide timing on website</p>
-              </div>
-              <div className="px-5 py-4 space-y-3">
-                {rows.map((row) => (
-                  <div key={row.id} className="flex items-center gap-3">
-                    <label className="text-sm font-sans text-foreground/80 w-48 flex-shrink-0">
-                      {row.label}
-                    </label>
-                    <input
-                      type="text"
-                      value={edits[row.id] ?? ''}
-                      onChange={(e) =>
-                        setEdits((prev) => ({ ...prev, [row.id]: e.target.value }))
-                      }
-                      placeholder="e.g. 6:00 AM"
-                      className="flex-1 px-3 py-2 rounded-lg border border-border bg-background text-foreground font-sans text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
+        {/* Tabs */}
+        <div className="flex gap-2 mb-8 border-b border-secondary/20">
+          {(['donations', 'timings', 'gallery'] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`px-5 py-2.5 font-serif text-sm capitalize border-b-2 transition-colors ${activeTab === tab ? 'border-primary text-accent font-bold' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            >
+              {tab === 'donations' && <span className="flex items-center gap-1.5">Donations {pending.length > 0 && <span className="bg-primary text-primary-foreground text-xs rounded-full px-1.5 py-0.5 font-sans">{pending.length}</span>}</span>}
+              {tab === 'timings' && 'Event Timings'}
+              {tab === 'gallery' && 'Gallery'}
+            </button>
           ))}
         </div>
 
-        {/* Save button */}
-        <div className="mt-8 flex items-center gap-4">
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="flex items-center gap-2 px-8 py-3 rounded-xl bg-primary text-primary-foreground font-serif text-base font-semibold hover:opacity-90 transition-opacity disabled:opacity-60"
-          >
-            <Save size={18} />
-            {saving ? 'Saving…' : 'Save Changes'}
-          </button>
-          {saved && (
-            <motion.div
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="flex items-center gap-2 text-green-700 font-sans text-sm"
-            >
-              <CheckCircle size={18} />
-              Saved! Website updated.
-            </motion.div>
-          )}
-        </div>
+        {/* ── DONATIONS TAB ── */}
+        {activeTab === 'donations' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="font-serif text-lg text-accent">Donation Approvals</h2>
+              <button onClick={loadDonations} className="text-xs text-muted-foreground hover:text-foreground font-sans underline">Refresh</button>
+            </div>
+            {donationsLoading ? (
+              <p className="text-muted-foreground font-sans text-sm">Loading…</p>
+            ) : donations.length === 0 ? (
+              <p className="text-muted-foreground font-sans text-sm italic">No donations yet.</p>
+            ) : (
+              donations.map((d) => (
+                <div key={d.id} className="bg-card border-2 border-secondary/20 rounded-xl px-5 py-4 flex items-center gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-serif text-base text-foreground font-bold">{d.name}</span>
+                      <span className="font-mono text-xs text-muted-foreground">#{String(d.id).padStart(6, '0')}</span>
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full font-sans ${d.status === 'approved' ? 'bg-green-100 text-green-800' : d.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>
+                        {d.status === 'approved' ? '✓ Approved' : d.status === 'rejected' ? '✗ Rejected' : '⏳ Pending'}
+                      </span>
+                    </div>
+                    <p className="text-sm text-primary font-serif font-bold">₹{d.amount}</p>
+                    {d.message && <p className="text-xs text-muted-foreground italic truncate">"{d.message}"</p>}
+                    <p className="text-xs text-muted-foreground font-sans mt-0.5">{new Date(d.createdAt).toLocaleString('en-IN')}</p>
+                  </div>
+                  {d.status === 'pending' && (
+                    <div className="flex gap-2 flex-shrink-0">
+                      <button
+                        onClick={() => handleDonationStatus(d.id, 'approved')}
+                        disabled={actionLoading === d.id}
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-green-600 text-white text-xs font-semibold hover:bg-green-700 transition-colors disabled:opacity-60"
+                      >
+                        <CheckCircle2 size={13} /> Approve
+                      </button>
+                      <button
+                        onClick={() => handleDonationStatus(d.id, 'rejected')}
+                        disabled={actionLoading === d.id}
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-600 transition-colors disabled:opacity-60"
+                      >
+                        <XCircle size={13} /> Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
 
-        <p className="mt-6 text-xs text-muted-foreground font-sans">
-          Changes go live immediately on the public website. Go to <a href="/" className="underline text-accent">homepage</a> to see them.
+        {/* ── TIMINGS TAB ── */}
+        {activeTab === 'timings' && (
+          <div className="space-y-6">
+            {groups.map(({ type, rows }) => (
+              <div key={type} className="bg-card border-2 border-secondary/20 rounded-xl overflow-hidden">
+                <div className="bg-primary/10 border-b border-secondary/20 px-5 py-3">
+                  <h2 className="font-serif text-lg text-accent">{EVENT_LABELS[type] ?? type}</h2>
+                  <p className="text-xs text-muted-foreground font-sans">Leave blank to show "TBA" on website</p>
+                </div>
+                <div className="px-5 py-4 space-y-3">
+                  {rows.map((row) => (
+                    <div key={row.id} className="flex items-center gap-3">
+                      <label className="text-sm font-sans text-foreground/80 w-48 flex-shrink-0">{row.label}</label>
+                      <input
+                        type="text"
+                        value={edits[row.id] ?? ''}
+                        onChange={(e) => setEdits((prev) => ({ ...prev, [row.id]: e.target.value }))}
+                        placeholder="e.g. 6:00 AM"
+                        className="flex-1 px-3 py-2 rounded-lg border border-border bg-background text-foreground font-sans text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div className="flex items-center gap-4 mt-2">
+              <button
+                onClick={handleSaveTimings}
+                disabled={saving}
+                className="flex items-center gap-2 px-8 py-3 rounded-xl bg-primary text-primary-foreground font-serif text-base font-semibold hover:opacity-90 transition-opacity disabled:opacity-60"
+              >
+                <Save size={18} />
+                {saving ? 'Saving…' : 'Save Changes'}
+              </button>
+              {saved && (
+                <motion.div initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-2 text-green-700 font-sans text-sm">
+                  <CheckCircle size={18} /> Saved! Website updated.
+                </motion.div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ── GALLERY TAB ── */}
+        {activeTab === 'gallery' && (
+          <div>
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className="border-2 border-dashed border-secondary/50 rounded-xl p-10 text-center cursor-pointer hover:border-secondary hover:bg-primary/5 transition-colors mb-8"
+            >
+              <Upload size={36} className="text-secondary mx-auto mb-3" />
+              <p className="font-serif text-accent text-lg mb-1">{uploading ? 'Uploading…' : 'Upload Photo or Video'}</p>
+              <p className="text-sm text-muted-foreground font-sans">Click to select · JPG, PNG, MP4, MOV · Max 50 MB</p>
+              <input ref={fileInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={handleUpload} />
+            </div>
+
+            {gallery.length === 0 ? (
+              <p className="text-muted-foreground font-sans text-sm italic text-center">No uploaded media yet. Upload photos or videos above.</p>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                {gallery.map((item) => (
+                  <div key={item.id} className="relative rounded-xl overflow-hidden border-2 border-secondary/30 aspect-square group">
+                    {item.mimeType.startsWith('video/') ? (
+                      <div className="w-full h-full bg-card flex flex-col items-center justify-center gap-2">
+                        <Video size={32} className="text-secondary" />
+                        <p className="text-xs text-muted-foreground font-sans text-center px-2 truncate max-w-full">{item.originalName}</p>
+                      </div>
+                    ) : (
+                      <img src={`${BASE}api/uploads/${item.filename}`} alt={item.originalName} className="w-full h-full object-cover" />
+                    )}
+                    <button
+                      onClick={() => handleDeleteGallery(item.id)}
+                      className="absolute top-2 right-2 bg-red-600 text-white rounded-full w-8 h-8 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <p className="mt-8 text-xs text-muted-foreground font-sans">
+          View public website: <a href="/" className="underline text-accent">Go to homepage</a>
         </p>
       </div>
     </div>

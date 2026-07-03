@@ -43,6 +43,7 @@ router.get("/donations", async (req, res) => {
         name: d.name,
         amount: Number(d.amount),
         message: d.message ?? null,
+        status: d.status,
         createdAt: d.createdAt.toISOString(),
       }))
     );
@@ -82,6 +83,7 @@ router.post("/donations", async (req, res) => {
         name: name.trim(),
         amount: parsedAmount.toString(),
         message: messageStr,
+        status: "pending",
       })
       .returning();
 
@@ -90,6 +92,7 @@ router.post("/donations", async (req, res) => {
       name: donation.name,
       amount: Number(donation.amount),
       message: donation.message ?? null,
+      status: donation.status,
       createdAt: donation.createdAt.toISOString(),
     });
   } catch (err) {
@@ -122,10 +125,48 @@ router.get("/donations/:id", async (req, res) => {
       name: donation.name,
       amount: Number(donation.amount),
       message: donation.message ?? null,
+      status: donation.status,
       createdAt: donation.createdAt.toISOString(),
     });
   } catch (err) {
     req.log.error({ err }, "Failed to fetch donation");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Admin: approve or reject a donation
+router.put("/admin/donations/:id/status", async (req, res) => {
+  if (!req.session.isAdmin) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid ID" }); return; }
+
+  const { status } = req.body as { status?: string };
+  if (status !== "approved" && status !== "rejected") {
+    res.status(400).json({ error: "status must be approved or rejected" });
+    return;
+  }
+
+  try {
+    const [updated] = await db
+      .update(donationsTable)
+      .set({ status })
+      .where(eq(donationsTable.id, id))
+      .returning();
+
+    if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+
+    res.json({
+      id: updated.id,
+      name: updated.name,
+      amount: Number(updated.amount),
+      status: updated.status,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Failed to update donation status");
     res.status(500).json({ error: "Internal server error" });
   }
 });

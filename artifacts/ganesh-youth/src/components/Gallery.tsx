@@ -1,11 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import img1 from '@assets/IMG-20260628-WA0007_1783011086521.jpg';
 import img2 from '@assets/IMG-20260628-WA0008_1783011086582.jpg';
 import img3 from '@assets/IMG-20260628-WA0011_1783011086618.jpg';
 import img4 from '@assets/IMG-20260628-WA0012_1783011086656.jpg';
 
-const photos = [
+const BASE = import.meta.env.BASE_URL;
+
+type GalleryItem = { id: number; filename: string; originalName: string; mimeType: string };
+type Photo = { src: string; caption: string; isVideo?: boolean };
+
+const staticPhotos: Photo[] = [
   { src: img1, caption: 'Ganapati Bappa — Majestic Darshan' },
   { src: img2, caption: 'Ganesh Chaturthi Celebrations' },
   { src: img3, caption: 'Bappa with Blessings' },
@@ -14,6 +19,22 @@ const photos = [
 
 export function Gallery() {
   const [selected, setSelected] = useState<number | null>(null);
+  const [uploaded, setUploaded] = useState<Photo[]>([]);
+
+  useEffect(() => {
+    fetch(`${BASE}api/gallery`)
+      .then((r) => r.json())
+      .then((items: GalleryItem[]) => {
+        setUploaded(items.map((item) => ({
+          src: `${BASE}api/uploads/${item.filename}`,
+          caption: item.originalName.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' '),
+          isVideo: item.mimeType.startsWith('video/'),
+        })));
+      })
+      .catch(() => {});
+  }, []);
+
+  const allPhotos = [...staticPhotos, ...uploaded];
 
   return (
     <section className="py-24 px-4 bg-background">
@@ -29,25 +50,30 @@ export function Gallery() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {photos.map((photo, index) => (
+          {allPhotos.map((photo, index) => (
             <motion.div
               key={index}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: index * 0.12, duration: 0.6 }}
+              transition={{ delay: (index % 8) * 0.1, duration: 0.6 }}
               whileHover={{ scale: 1.03 }}
               onClick={() => setSelected(index)}
               className="relative rounded-xl overflow-hidden border-2 border-secondary/40 shadow-lg cursor-pointer aspect-[3/4] group"
             >
-              <img
-                src={photo.src}
-                alt={photo.caption}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
+              {photo.isVideo ? (
+                <video src={photo.src} className="w-full h-full object-cover" muted playsInline />
+              ) : (
+                <img src={photo.src} alt={photo.caption} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
                 <p className="text-white font-serif text-sm leading-snug">{photo.caption}</p>
               </div>
+              {photo.isVideo && (
+                <div className="absolute top-2 right-2 bg-black/60 rounded-full w-8 h-8 flex items-center justify-center">
+                  <span className="text-white text-xs">▶</span>
+                </div>
+              )}
             </motion.div>
           ))}
         </div>
@@ -70,19 +96,19 @@ export function Gallery() {
               onClick={(e) => e.stopPropagation()}
               className="relative max-w-2xl w-full rounded-2xl overflow-hidden border-4 border-secondary shadow-2xl"
             >
-              <img
-                src={photos[selected].src}
-                alt={photos[selected].caption}
-                className="w-full object-contain max-h-[80vh]"
-              />
+              {allPhotos[selected].isVideo ? (
+                <video src={allPhotos[selected].src} className="w-full max-h-[80vh]" controls autoPlay />
+              ) : (
+                <img src={allPhotos[selected].src} alt={allPhotos[selected].caption} className="w-full object-contain max-h-[80vh]" />
+              )}
               <div className="bg-card px-6 py-4 text-center">
-                <p className="font-serif text-accent text-lg">{photos[selected].caption}</p>
+                <p className="font-serif text-accent text-lg">{allPhotos[selected].caption}</p>
               </div>
               <button
                 onClick={() => setSelected(null)}
                 className="absolute top-3 right-3 bg-black/60 text-white rounded-full w-9 h-9 flex items-center justify-center text-xl hover:bg-black/80 transition-colors"
               >
-                x
+                ✕
               </button>
             </motion.div>
           </motion.div>
