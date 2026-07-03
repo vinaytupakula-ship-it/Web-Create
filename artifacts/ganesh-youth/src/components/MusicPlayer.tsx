@@ -1,51 +1,97 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Music2, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 
 const YOUTUBE_VIDEO_ID = 're88S-5fpmA';
 
 export function MusicPlayer() {
   const [playing, setPlaying] = useState(false);
-  const [showHint, setShowHint] = useState(true);
   const [ready, setReady] = useState(false);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-  const playerRef = useRef<YT.Player | null>(null);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<YT.Player | null>(null);
+  const triedAutoplay = useRef(false);
 
+  // Start the YouTube player once it's ready
+  const tryAutoplay = () => {
+    if (!playerRef.current || triedAutoplay.current) return;
+    triedAutoplay.current = true;
+    try {
+      playerRef.current.setVolume(85);
+      playerRef.current.playVideo();
+      setPlaying(true);
+      setAutoplayBlocked(false);
+    } catch {
+      setAutoplayBlocked(true);
+    }
+  };
+
+  // If autoplay was blocked, play on first user interaction
   useEffect(() => {
-    const timer = setTimeout(() => setShowHint(false), 5000);
-    return () => clearTimeout(timer);
-  }, []);
+    if (!autoplayBlocked) return;
+    const handler = () => {
+      if (!playerRef.current || playing) return;
+      playerRef.current.setVolume(85);
+      playerRef.current.playVideo();
+      setPlaying(true);
+      setAutoplayBlocked(false);
+    };
+    window.addEventListener('click', handler, { once: true });
+    window.addEventListener('touchstart', handler, { once: true });
+    window.addEventListener('scroll', handler, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('click', handler);
+      window.removeEventListener('touchstart', handler);
+      window.removeEventListener('scroll', handler);
+    };
+  }, [autoplayBlocked, playing]);
 
   useEffect(() => {
     if (!containerRef.current) return;
 
-    const loadYT = () => {
+    const initPlayer = () => {
       if (!containerRef.current) return;
       playerRef.current = new window.YT.Player(containerRef.current, {
         videoId: YOUTUBE_VIDEO_ID,
         playerVars: {
-          autoplay: 0,
+          autoplay: 1,
           controls: 0,
           loop: 1,
           playlist: YOUTUBE_VIDEO_ID,
           modestbranding: 1,
           rel: 0,
           iv_load_policy: 3,
+          mute: 0,
         },
         events: {
-          onReady: () => setReady(true),
+          onReady: (event) => {
+            setReady(true);
+            event.target.setVolume(85);
+            event.target.playVideo();
+            // Give a moment; if still not playing, mark blocked
+            setTimeout(() => {
+              const state = playerRef.current?.getPlayerState?.();
+              if (state !== 1 /* PLAYING */) {
+                setAutoplayBlocked(true);
+              } else {
+                setPlaying(true);
+              }
+            }, 1500);
+          },
+          onStateChange: (event) => {
+            setPlaying(event.data === 1 /* YT.PlayerState.PLAYING */);
+          },
         },
       });
     };
 
     if (window.YT && window.YT.Player) {
-      loadYT();
+      initPlayer();
     } else {
       const tag = document.createElement('script');
       tag.src = 'https://www.youtube.com/iframe_api';
       document.head.appendChild(tag);
-      (window as any).onYouTubeIframeAPIReady = loadYT;
+      (window as any).onYouTubeIframeAPIReady = initPlayer;
     }
 
     return () => {
@@ -55,35 +101,34 @@ export function MusicPlayer() {
 
   const toggle = () => {
     if (!playerRef.current) return;
-    setShowHint(false);
+    setAutoplayBlocked(false);
     if (playing) {
       playerRef.current.pauseVideo();
-      setPlaying(false);
     } else {
       playerRef.current.setVolume(85);
       playerRef.current.playVideo();
-      setPlaying(true);
     }
   };
 
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
-      {/* Hidden YouTube player */}
+      {/* Hidden YouTube iframe */}
       <div
         ref={containerRef}
         className="absolute opacity-0 pointer-events-none"
         style={{ width: 1, height: 1 }}
       />
 
+      {/* "Tap to play" prompt shown when autoplay is blocked */}
       <AnimatePresence>
-        {showHint && (
+        {autoplayBlocked && (
           <motion.div
             initial={{ opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 10 }}
-            className="bg-card border border-secondary/40 rounded-xl px-4 py-2 shadow-lg text-sm font-serif text-accent whitespace-nowrap"
+            className="bg-primary text-primary-foreground rounded-xl px-4 py-2 shadow-lg text-sm font-serif whitespace-nowrap"
           >
-            🎵 Vakratunda Mahakaya
+            🎵 Tap anywhere to play music
           </motion.div>
         )}
       </AnimatePresence>
